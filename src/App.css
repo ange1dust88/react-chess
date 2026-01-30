@@ -1,0 +1,29 @@
+#root {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 2rem;
+  text-align: center;
+}
+
+.chessboard-row {
+  display: flex;
+}
+
+.chessboard-square {
+  height: 5rem;
+  width: 5rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 1.5rem;
+}
+
+.chessboard-square-black {
+  background-color: black;
+  color: white;
+}
+
+.chessboard-square-white {
+  background-color: white;
+  color: black;
+}
