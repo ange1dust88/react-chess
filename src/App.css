@@ -27,3 +27,13 @@
   background-color: white;
   color: black;
 }
+
+.chessboard-square-highlight {
+  background-color: rgb(26, 145, 15);
+}
+
+.chessboard-pawn-white {
+  background-color: aqua;
+  height: 2rem;
+  width: 2rem;
+}
