@@ -19,21 +19,128 @@
 }
 
 .chessboard-square-black {
-  background-color: black;
+  background-color: rgb(66, 66, 66);
   color: white;
 }
 
 .chessboard-square-white {
-  background-color: white;
+  background-color: rgb(238, 238, 238);
   color: black;
 }
 
 .chessboard-square-highlight {
-  background-color: rgb(26, 145, 15);
+  background-color: rgb(17, 133, 5);
+}
+
+.chessboard-square-index {
+  position: absolute;
+}
+
+.chessboard-pawn-black {
+  height: 4rem;
+  width: 4rem;
+  background-image: url("./pawn-black.png");
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
 }
 
 .chessboard-pawn-white {
-  background-color: aqua;
-  height: 2rem;
-  width: 2rem;
+  height: 4rem;
+  width: 4rem;
+  background-image: url("./pawn-white.png");
+  background-size: contain;
+  background-repeat: no-repeat;
+
+  background-position: center;
+}
+
+.chessboard-knight-black {
+  height: 4rem;
+  width: 4rem;
+  background-image: url("./knight-black.png");
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.chessboard-knight-white {
+  height: 4rem;
+  width: 4rem;
+  background-image: url("./knight-white.png");
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.chessboard-rook-black {
+  height: 4rem;
+  width: 4rem;
+  background-image: url("./rook-black.png");
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.chessboard-rook-white {
+  height: 4rem;
+  width: 4rem;
+  background-image: url("./rook-white.png");
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.chessboard-bishop-black {
+  height: 4rem;
+  width: 4rem;
+  background-image: url("./bishop-black.png");
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.chessboard-bishop-white {
+  height: 4rem;
+  width: 4rem;
+  background-image: url("./bishop-white.png");
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.chessboard-queen-black {
+  height: 4rem;
+  width: 4rem;
+  background-image: url("./queen-black.png");
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.chessboard-queen-white {
+  height: 4rem;
+  width: 4rem;
+  background-image: url("./queen-white.png");
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.chessboard-king-black {
+  height: 4rem;
+  width: 4rem;
+  background-image: url("./king-black.png");
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.chessboard-king-white {
+  height: 4rem;
+  width: 4rem;
+  background-image: url("./king-white.png");
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
 }
