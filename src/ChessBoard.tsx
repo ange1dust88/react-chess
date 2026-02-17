@@ -4,7 +4,6 @@ type Piece = {
   id: number;
   type: "pawn" | "rook" | "knight" | "bishop" | "queen" | "king";
   color: "white" | "black";
-  isMoved?: boolean;
 };
 
 type Cell = {
@@ -30,10 +29,12 @@ function createInitialBoard(): Cell[][] {
 
 function ChessBoard() {
   const [board, setBoard] = useState<Cell[][]>(createInitialBoard());
+  const [currentTurn, setCurrentTurn] = useState<"white" | "black">("white");
 
   const [activePiece, setActivePiece] = useState<Piece | null>(null);
   const [activeCellIndex, setActiveCellIndex] = useState<number | null>(null);
   const [possibleMoves, setPossibleMoves] = useState<number[]>([]);
+  const [enPassantTarget, setEnPassantTarget] = useState<number | null>(null);
 
   const setPosition = (fromIndex: number, toIndex: number, piece: Piece) => {
     setBoard((prev) => {
@@ -49,24 +50,12 @@ function ChessBoard() {
 
       newBoard[toRow][toCol].content = {
         ...piece,
-        isMoved: true,
       };
 
       return newBoard;
     });
   };
 
-  const placePiece = (index: number, piece: Piece) => {
-    setBoard((prev) => {
-      const newBoard = prev.map((row) => row.map((cell) => ({ ...cell })));
-
-      const row = Math.floor(index / 8);
-      const col = index % 8;
-
-      newBoard[row][col].content = piece;
-      return newBoard;
-    });
-  };
   const setupStandardPosition = () => {
     setBoard((prev) => {
       const newBoard = prev.map((row) => row.map((cell) => ({ ...cell })));
@@ -89,7 +78,6 @@ function ChessBoard() {
           id: id++,
           type,
           color: "black",
-          isMoved: false,
         };
       });
 
@@ -98,7 +86,6 @@ function ChessBoard() {
           id: id++,
           type: "pawn",
           color: "black",
-          isMoved: false,
         };
       }
 
@@ -107,7 +94,6 @@ function ChessBoard() {
           id: id++,
           type,
           color: "white",
-          isMoved: false,
         };
       });
 
@@ -116,7 +102,6 @@ function ChessBoard() {
           id: id++,
           type: "pawn",
           color: "white",
-          isMoved: false,
         };
       }
 
@@ -128,36 +113,242 @@ function ChessBoard() {
     setupStandardPosition();
   }, []);
 
+  const getRowCol = (index: number) => ({
+    row: Math.floor(index / 8),
+    col: index % 8,
+  });
+
+  const toIndex = (row: number, col: number) => row * 8 + col;
+
+  const isInsideBoard = (row: number, col: number) =>
+    row >= 0 && row < 8 && col >= 0 && col < 8;
+
   const CalculatePossibleMoves = (
     activePiece: Piece | null,
     activeCellIndex: number | null,
   ) => {
-    if (activePiece?.type === "pawn") {
-      let possibleMovesCalc: number[] = [];
-      if (activePiece?.color === "black" && activeCellIndex !== null) {
-        if (activePiece.isMoved) {
-          possibleMovesCalc.push(activeCellIndex + 8);
-        } else {
-          possibleMovesCalc.push(activeCellIndex + 8);
-          possibleMovesCalc.push(activeCellIndex + 16);
-        }
-      } else if (activePiece?.color === "white" && activeCellIndex !== null) {
-        if (activePiece.isMoved) {
-          possibleMovesCalc.push(activeCellIndex - 8);
-        } else {
-          possibleMovesCalc.push(activeCellIndex - 8);
-          possibleMovesCalc.push(activeCellIndex - 16);
+    let possibleMovesCalc: number[] = [];
+
+    if (activePiece?.type === "pawn" && activeCellIndex !== null) {
+      const { row, col } = getRowCol(activeCellIndex);
+
+      const direction = activePiece.color === "white" ? -1 : 1;
+      const startRow = activePiece.color === "white" ? 6 : 1;
+
+      const oneStepRow = row + direction;
+      const twoStepRow = row + direction * 2;
+      if (isInsideBoard(oneStepRow, col) && !board[oneStepRow][col].content) {
+        possibleMovesCalc.push(toIndex(oneStepRow, col));
+        if (row === startRow && !board[twoStepRow][col].content) {
+          possibleMovesCalc.push(toIndex(twoStepRow, col));
         }
       }
+      [-1, 1].forEach((dc) => {
+        const newCol = col + dc;
+        const attackRow = row + direction;
+
+        if (!isInsideBoard(attackRow, newCol)) return;
+
+        const attackIndex = toIndex(attackRow, newCol);
+
+        const target = board[attackRow][newCol].content;
+
+        if (target && target.color !== activePiece.color) {
+          possibleMovesCalc.push(attackIndex);
+        }
+
+        if (attackIndex === enPassantTarget) {
+          possibleMovesCalc.push(attackIndex);
+        }
+      });
+
       setPossibleMoves(possibleMovesCalc);
-      console.log(possibleMovesCalc);
+    } else if (activePiece?.type === "knight") {
+      if (activeCellIndex !== null) {
+        const { row, col } = getRowCol(activeCellIndex);
+        const knightMoves = [
+          [2, 1],
+          [2, -1],
+          [-2, 1],
+          [-2, -1],
+          [1, 2],
+          [1, -2],
+          [-1, 2],
+          [-1, -2],
+        ];
+
+        knightMoves.forEach(([r, c]) => {
+          const newRow = row + r;
+          const newCol = col + c;
+
+          if (isInsideBoard(newRow, newCol)) {
+            const target = board[newRow][newCol].content;
+            if (!target) {
+              possibleMovesCalc.push(toIndex(newRow, newCol));
+            } else if (target && target.color !== activePiece.color) {
+              possibleMovesCalc.push(toIndex(newRow, newCol));
+            }
+          }
+        });
+      }
+      setPossibleMoves(possibleMovesCalc);
+    } else if (activePiece?.type === "rook" && activeCellIndex !== null) {
+      const { row, col } = getRowCol(activeCellIndex);
+      const directions = [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ];
+
+      directions.forEach(([dr, dc]) => {
+        let newRow = row + dr;
+        let newCol = col + dc;
+
+        while (isInsideBoard(newRow, newCol)) {
+          const target = board[newRow][newCol].content;
+
+          if (!target) {
+            possibleMovesCalc.push(toIndex(newRow, newCol));
+          } else if (target.color !== activePiece.color) {
+            possibleMovesCalc.push(toIndex(newRow, newCol));
+            break;
+          } else {
+            break;
+          }
+
+          newRow += dr;
+          newCol += dc;
+        }
+      });
+
+      setPossibleMoves(possibleMovesCalc);
+    } else if (activePiece?.type === "bishop") {
+      if (activeCellIndex !== null) {
+        const { row, col } = getRowCol(activeCellIndex);
+        const Directions = [
+          [1, 1],
+          [-1, -1],
+          [-1, 1],
+          [1, -1],
+        ];
+
+        Directions.forEach(([dr, dc]) => {
+          let newRow = row + dr;
+          let newCol = col + dc;
+
+          while (isInsideBoard(newRow, newCol)) {
+            const target = board[newRow][newCol].content;
+            if (!target) {
+              possibleMovesCalc.push(toIndex(newRow, newCol));
+            } else if (target.color !== activePiece.color) {
+              possibleMovesCalc.push(toIndex(newRow, newCol));
+              break;
+            } else {
+              break;
+            }
+
+            newRow += dr;
+            newCol += dc;
+          }
+        });
+
+        setPossibleMoves(possibleMovesCalc);
+      }
+    } else if (activePiece?.type === "queen") {
+      if (activeCellIndex !== null) {
+        const { row, col } = getRowCol(activeCellIndex);
+        const Directions = [
+          [1, 1],
+          [-1, -1],
+          [-1, 1],
+          [1, -1],
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ];
+
+        Directions.forEach(([dr, dc]) => {
+          let newRow = row + dr;
+          let newCol = col + dc;
+
+          while (isInsideBoard(newRow, newCol)) {
+            const target = board[newRow][newCol].content;
+            if (!target) {
+              possibleMovesCalc.push(toIndex(newRow, newCol));
+            } else if (target.color !== activePiece.color) {
+              possibleMovesCalc.push(toIndex(newRow, newCol));
+              break;
+            } else {
+              break;
+            }
+
+            newRow += dr;
+            newCol += dc;
+          }
+        });
+
+        setPossibleMoves(possibleMovesCalc);
+      }
+    } else if (activePiece?.type === "king") {
+      if (activeCellIndex !== null) {
+        const { row, col } = getRowCol(activeCellIndex);
+        const Directions = [
+          [1, 1],
+          [-1, -1],
+          [-1, 1],
+          [1, -1],
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ];
+
+        Directions.forEach(([dr, dc]) => {
+          let newRow = row + dr;
+          let newCol = col + dc;
+          const target = board[newRow][newCol].content;
+
+          if (isInsideBoard(newRow, newCol))
+            if (!target) {
+              possibleMovesCalc.push(toIndex(newRow, newCol));
+            } else if (target && target.color !== activePiece.color) {
+              possibleMovesCalc.push(toIndex(newRow, newCol));
+            }
+        });
+
+        setPossibleMoves(possibleMovesCalc);
+      }
     }
   };
 
-  const MovePiece = (toIndex: number) => {
+  const MovePiece = (targetIndex: number) => {
     if (!activePiece || activeCellIndex === null) return;
 
-    setPosition(activeCellIndex, toIndex, activePiece);
+    const from = getRowCol(activeCellIndex);
+    const to = getRowCol(targetIndex);
+
+    if (activePiece.type === "pawn" && Math.abs(from.row - to.row) === 2) {
+      const middleRow = (from.row + to.row) / 2;
+      setEnPassantTarget(toIndex(middleRow, from.col));
+    } else {
+      setEnPassantTarget(null);
+    }
+
+    if (activePiece.type === "pawn" && targetIndex === enPassantTarget) {
+      const direction = activePiece.color === "white" ? 1 : -1;
+      const capturedRow = to.row + direction;
+
+      setBoard((prev) => {
+        const newBoard = prev.map((r) => r.map((c) => ({ ...c })));
+        newBoard[capturedRow][to.col].content = null;
+        return newBoard;
+      });
+    }
+
+    setPosition(activeCellIndex, targetIndex, activePiece);
+    setCurrentTurn((prev) => (prev === "white" ? "black" : "white"));
 
     setActivePiece(null);
     setActiveCellIndex(null);
@@ -166,7 +357,7 @@ function ChessBoard() {
 
   useEffect(() => {
     CalculatePossibleMoves(activePiece, activeCellIndex);
-  }, [activePiece]);
+  }, [activePiece, activeCellIndex, board, enPassantTarget]);
   return (
     <div>
       {board.map((rowCells, rowIndex) => (
@@ -185,16 +376,20 @@ function ChessBoard() {
                 key={colIndex}
                 className={`chessboard-square ${cellClass}`}
                 onClick={() => {
-                  if (cell.content) {
+                  if (possibleMoves.includes(cell.index)) {
+                    MovePiece(cell.index);
+                    return;
+                  }
+
+                  if (cell.content && cell.content.color === currentTurn) {
                     setActivePiece(cell.content);
                     setActiveCellIndex(cell.index);
-                  } else if (possibleMoves.includes(cell.index)) {
-                    MovePiece(cell.index);
-                  } else {
-                    setActivePiece(null);
-                    setActiveCellIndex(null);
-                    setPossibleMoves([]);
+                    return;
                   }
+
+                  setActivePiece(null);
+                  setActiveCellIndex(null);
+                  setPossibleMoves([]);
                 }}
               >
                 {cell.content && (
